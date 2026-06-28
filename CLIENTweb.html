@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Remote Control 📱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, 'Segoe UI', system-ui, Roboto, sans-serif;
+        }
+
+        body {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 10px;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 420px;
+            background: #16213e;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .header {
+            background: #0f3460;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header .status {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e94560;
+            flex-shrink: 0;
+        }
+
+        .header .status.online {
+            background: #27ae60;
+            box-shadow: 0 0 10px #27ae60;
+        }
+
+        .header .device-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .header button {
+            background: #e94560;
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .header button:active {
+            opacity: 0.8;
+        }
+
+        .header button:disabled {
+            background: #555;
+            opacity: 0.6;
+        }
+
+        .connection-panel {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .connection-panel input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #0f3460;
+            background: #0d1117;
+            color: #e0e0e0;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .connection-panel input:focus {
+            border-color: #e94560;
+        }
+
+        .connection-panel .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .connection-panel .btn-row button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-connect {
+            background: #27ae60;
+            color: #fff;
+        }
+
+        .btn-disconnect {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .btn-discover {
+            background: #f39c12;
+            color: #fff;
+        }
+
+        .tabs {
+            display: flex;
+            background: #0f3460;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            flex-shrink: 0;
+            padding: 12px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #aaa;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            color: #fff;
+            border-bottom-color: #e94560;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 10px;
+            min-height: 300px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .screen-area {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            min-height: 200px;
+        }
+
+        .screen-area canvas {
+            width: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .controls-bar button {
+            flex: 1;
+            min-width: 60px;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #0f3460;
+            color: #fff;
+        }
+
+        .controls-bar button.active {
+            background: #e94560;
+        }
+
+        .controls-bar button:active {
+            opacity: 0.7;
+        }
+
+        .terminal {
+            background: #0d1117;
+            border-radius: 10px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            min-height: 150px;
+            max-height: 250px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .terminal .cmd-line {
+            color: #ffdd57;
+            margin-bottom: 4px;
+        }
+
+        .terminal .output {
+            color: #00ff88;
+        }
+
+        .terminal .error {
+            color: #e94560;
+        }
+
+        .cmd-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .cmd-input-row input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #0f3460;
+            background: #0d1117;
+            color: #ffdd57;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .cmd-input-row button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #e94560;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .file-list {
+            background: #0d1117;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .file-item {
+            padding: 12px;
+            border-bottom: 1px solid #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .file-item:active {
+            background: #0f3460;
+        }
+
+        .file-item .icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .file-item .name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-item .size {
+            color: #888;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .nav-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .nav-row input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #0f3460;
+            background: #0d1117;
+            color: #e0e0e0;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .nav-row button {
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            background: #0f3460;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+        .discovered-list {
+            background: #0d1117;
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .discovered-item {
+            padding: 10px;
+            border-bottom: 1px solid #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .discovered-item:active {
+            background: #0f3460;
+        }
+
+        .discovered-item .ip {
+            color: #888;
+            font-size: 11px;
+        }
+
+        @media (max-width: 380px) {
+            .tab { padding: 10px; font-size: 11px; }
+            .controls-bar button { font-size: 11px; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Хедер -->
+        <div class="header">
+            <div class="status" id="statusDot"></div>
+            <div class="device-name" id="deviceName">Не подключено</div>
+            <button id="btnConnect" onclick="showConnectPanel()">Подключиться</button>
+        </div>
+
+        <!-- Панель подключения (скрыта по умолчанию) -->
+        <div class="connection-panel" id="connectPanel" style="display:none;">
+            <input type="text" id="inputHost" placeholder="IP адрес" value="192.168.">
+            <input type="number" id="inputPort" placeholder="Порт" value="9000">
+            <input type="password" id="inputPass" placeholder="Пароль" value="secret123">
+            <div class="btn-row">
+                <button class="btn-connect" onclick="doConnect()">Подключить</button>
+                <button class="btn-discover" onclick="discoverDevices()">🔍 Найти</button>
+            </div>
+            <div class="discovered-list" id="discoveredList" style="display:none;"></div>
+        </div>
+
+        <!-- Табы -->
+        <div class="tabs" id="tabBar">
+            <div class="tab active" data-tab="screen">🖥 Экран</div>
+            <div class="tab" data-tab="camera">📷 Камера</div>
+            <div class="tab" data-tab="cmd">💻 CMD</div>
+            <div class="tab" data-tab="files">📁 Файлы</div>
+            <div class="tab" data-tab="python">🐍 Python</div>
+        </div>
+
+        <!-- Вкладка Экран -->
+        <div class="tab-content active" id="tab-screen">
+            <div class="screen-area" id="screenArea">
+                <canvas id="screenCanvas"></canvas>
+            </div>
+            <div class="controls-bar">
+                <button id="btnScreenStream" onclick="toggleScreen()">▶ Трансляция</button>
+                <button onclick="setQuality('low')">Low Q</button>
+                <button onclick="setQuality('high')">High Q</button>
+                <button id="btnMouse" class="active" onclick="toggleMouse()">🖱 Мышь</button>
+                <button id="btnKb" class="active" onclick="toggleKb()">⌨ Клав</button>
+            </div>
+            <div id="fpsCounter" style="font-size:11px;color:#ffdd57;margin-top:4px;"></div>
+        </div>
+
+        <!-- Вкладка Камера -->
+        <div class="tab-content" id="tab-camera">
+            <div class="screen-area" id="cameraArea">
+                <canvas id="cameraCanvas"></canvas>
+            </div>
+            <div class="controls-bar">
+                <button id="btnCameraStream" onclick="toggleCamera()">▶ Включить</button>
+            </div>
+        </div>
+
+        <!-- Вкладка CMD -->
+        <div class="tab-content" id="tab-cmd">
+            <div class="terminal" id="cmdOutput">
+                <div style="color:#888;">Введите команду...</div>
+            </div>
+            <div class="cmd-input-row">
+                <input type="text" id="cmdInput" placeholder="cmd..." onkeydown="if(event.key==='Enter')execCmd()">
+                <button onclick="execCmd()">▶</button>
+            </div>
+            <button onclick="clearCmdOutput()" style="margin-top:8px;padding:8px;border-radius:8px;border:none;background:#444;color:#fff;cursor:pointer;">Очистить</button>
+        </div>
+
+        <!-- Вкладка Файлы -->
+        <div class="tab-content" id="tab-files">
+            <div class="nav-row">
+                <input type="text" id="filePath" placeholder="C:\" onkeydown="if(event.key==='Enter')listFiles()">
+                <button onclick="listFiles()">📂</button>
+                <button onclick="goUp()">⬆</button>
+                <button onclick="downloadFile()">⬇</button>
+                <button onclick="uploadFile()">⬆</button>
+            </div>
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <!-- Вкладка Python -->
+        <div class="tab-content" id="tab-python">
+            <textarea id="pythonCode" style="width:100%;height:120px;padding:10px;border-radius:10px;border:2px solid #0f3460;background:#0d1117;color:#00ff88;font-family:'Courier New',monospace;font-size:13px;resize:vertical;outline:none;" placeholder="print('Hello World')"></textarea>
+            <button onclick="execPython()" style="margin-top:8px;padding:10px 20px;border-radius:8px;border:none;background:#e94560;color:#fff;font-weight:600;cursor:pointer;">▶ Выполнить</button>
+            <div class="terminal" id="pythonOutput" style="margin-top:8px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════ ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ═══════════════
+        let ws = null;
+        let connected = false;
+        let screenActive = false;
+        let cameraActive = false;
+        let currentQuality = 'low';
+        let mouseEnabled = true;
+        let kbEnabled = true;
+        let screenW = 1920, screenH = 1080;
+        let frameCount = 0, lastFpsTime = 0;
+        let filePath = 'C:\\';
+
+        // ═══════════════ DOM ЭЛЕМЕНТЫ ═══════════════
+        const statusDot = document.getElementById('statusDot');
+        const deviceName = document.getElementById('deviceName');
+        const btnConnect = document.getElementById('btnConnect');
+        const connectPanel = document.getElementById('connectPanel');
+        const screenCanvas = document.getElementById('screenCanvas');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const screenCtx = screenCanvas.getContext('2d');
+        const cameraCtx = cameraCanvas.getContext('2d');
+        const cmdOutput = document.getElementById('cmdOutput');
+        const pythonOutput = document.getElementById('pythonOutput');
+        const fileList = document.getElementById('fileList');
+        const fpsCounter = document.getElementById('fpsCounter');
+
+        // ═══════════════ ТАБЫ ═══════════════
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ═══════════════ ПОДКЛЮЧЕНИЕ ═══════════════
+        function showConnectPanel() {
+            connectPanel.style.display = connectPanel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function doConnect() {
+            const host = document.getElementById('inputHost').value.trim();
+            const port = parseInt(document.getElementById('inputPort').value) || 9000;
+            const pass = document.getElementById('inputPass').value.trim();
+            
+            if (!host) return alert('Введите IP адрес');
+            
+            connect(host, port, pass);
+        }
+
+        function connect(host, port, pass) {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            
+            const url = `ws://${host}:${port}`;
+            ws = new WebSocket(url);
+            
+            ws.binaryType = 'arraybuffer';
+            
+            ws.onopen = () => {
+                // Отправляем пароль
+                sendMsg({ password: pass });
+            };
+            
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    handleMessage(msg);
+                } catch (e) {
+                    console.error('Parse error:', e);
+                }
+            };
+            
+            ws.onerror = () => {
+                alert('Ошибка подключения');
+                setConnected(false);
+            };
+            
+            ws.onclose = () => {
+                setConnected(false);
+            };
+        }
+
+        function sendMsg(obj) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(obj));
+            }
+        }
+
+        function setConnected(ok, name = '', host = '') {
+            connected = ok;
+            if (ok) {
+                statusDot.classList.add('online');
+                deviceName.textContent = name || host;
+                btnConnect.textContent = 'Отключиться';
+                btnConnect.onclick = disconnect;
+                connectPanel.style.display = 'none';
+                
+                // Загружаем список дисков
+                sendMsg({ type: 'exec_cmd', command: 'wmic logicaldisk get caption' });
+                
+                // Открываем C:\
+                setTimeout(() => listFiles('C:\\'), 500);
+            } else {
+                statusDot.classList.remove('online');
+                deviceName.textContent = 'Не подключено';
+                btnConnect.textContent = 'Подключиться';
+                btnConnect.onclick = showConnectPanel;
+                screenActive = false;
+                cameraActive = false;
+                updateButtons();
+            }
+        }
+
+        function disconnect() {
+            if (ws) ws.close();
+            setConnected(false);
+        }
+
+        // ═══════════════ ОБНАРУЖЕНИЕ УСТРОЙСТВ ═══════════════
+        function discoverDevices() {
+            const list = document.getElementById('discoveredList');
+            list.style.display = 'block';
+            list.innerHTML = '<div style="padding:10px;color:#888;">Поиск устройств... (откройте UDP порт 9001)</div>';
+            
+            // Пробуем через WebRTC или просто показываем заглушку
+            // В реальном приложении здесь был бы UDP-клиент
+            setTimeout(() => {
+                list.innerHTML = `
+                    <div style="padding:10px;color:#f39c12;">
+                        ⚠ Для обнаружения нужен нативный UDP-клиент.<br>
+                        Введите IP и порт вручную.
+                    </div>
+                `;
+            }, 2000);
+        }
+
+        // ═══════════════ ОБРАБОТКА СООБЩЕНИЙ ═══════════════
+        function handleMessage(msg) {
+            const type = msg.type;
+            
+            if (msg.ok !== undefined && type === undefined) {
+                // Ответ авторизации
+                if (msg.ok) {
+                    setConnected(true, msg.name, '');
+                } else {
+                    alert('Неверный пароль');
+                    disconnect();
+                }
+            }
+            
+            else if (type === 'screen_frame' || type === 'screen_delta') {
+                handleScreenFrame(msg);
+            }
+            
+            else if (type === 'camera_frame') {
+                handleCameraFrame(msg);
+            }
+            
+            else if (type === 'cmd_result') {
+                appendCmdOutput(msg.result);
+            }
+            
+            else if (type === 'exec_result') {
+                appendPythonOutput(msg.result);
+            }
+            
+            else if (type === 'file_list') {
+                showFileList(msg.items, msg.path);
+            }
+            
+            else if (type === 'file_read') {
+                if (msg.error === 'binary') {
+                    alert('Бинарный файл. Скачайте его.');
+                } else if (msg.error) {
+                    alert('Ошибка: ' + msg.error);
+                }
+            }
+        }
+
+        // ═══════════════ ЭКРАН ═══════════════
+        function toggleScreen() {
+            if (!connected) return alert('Не подключено');
+            
+            if (screenActive) {
+                sendMsg({ type: 'screen_stop' });
+                screenActive = false;
+            } else {
+                sendMsg({ type: 'screen_start', quality: currentQuality });
+                screenActive = true;
+                frameCount = 0;
+                lastFpsTime = Date.now();
+            }
+            updateButtons();
+        }
+
+        function handleScreenFrame(msg) {
+            if (!screenActive) return;
+            
+            let imgData;
+            
+            if (msg.type === 'screen_frame') {
+                // Полный кадр
+                const binary = atob(msg.data);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                imgData = bytes;
+                screenW = msg.w;
+                screenH = msg.h;
+            } else if (msg.type === 'screen_delta') {
+                // Здесь должна быть сборка дельты, упрощённо — игнорируем
+                return;
+            }
+            
+            if (!imgData) return;
+            
+            const blob = new Blob([imgData], { type: 'image/jpeg' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            
+            img.onload = () => {
+                screenCanvas.width = screenCanvas.parentElement.clientWidth;
+                screenCanvas.height = (screenCanvas.width / screenW) * screenH;
+                screenCtx.drawImage(img, 0, 0, screenCanvas.width, screenCanvas.height);
+                URL.revokeObjectURL(url);
+                
+                // FPS
+                frameCount++;
+                const now = Date.now();
+                if (now - lastFpsTime >= 2000) {
+                    const fps = Math.round(frameCount / ((now - lastFpsTime) / 1000));
+                    fpsCounter.textContent = `${fps} FPS · ${currentQuality}`;
+                    frameCount = 0;
+                    lastFpsTime = now;
+                }
+            };
+            
+            img.src = url;
+        }
+
+        function setQuality(q) {
+            currentQuality = q;
+            if (screenActive) {
+                sendMsg({ type: 'set_quality', quality: q });
+            }
+        }
+
+        function toggleMouse() {
+            mouseEnabled = !mouseEnabled;
+            document.getElementById('btnMouse').classList.toggle('active', mouseEnabled);
+        }
+
+        function toggleKb() {
+            kbEnabled = !kbEnabled;
+            document.getElementById('btnKb').classList.toggle('active', kbEnabled);
+        }
+
+        // Обработка касаний для мыши
+        screenCanvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!screenActive || !mouseEnabled) return;
+            const rect = screenCanvas.getBoundingClientRect();
+            const rx = (e.touches[0].clientX - rect.left) / rect.width;
+            const ry = (e.touches[0].clientY - rect.top) / rect.height;
+            sendMsg({ type: 'mouse_down', rx, ry, button: 'left' });
+        });
+
+        screenCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!screenActive || !mouseEnabled) return;
+            const rect = screenCanvas.getBoundingClientRect();
+            const rx = (e.touches[0].clientX - rect.left) / rect.width;
+            const ry = (e.touches[0].clientY - rect.top) / rect.height;
+            sendMsg({ type: 'mouse_move', rx, ry });
+        });
+
+        screenCanvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (!screenActive || !mouseEnabled) return;
+            sendMsg({ type: 'mouse_up', button: 'left' });
+        });
+
+        // ═══════════════ КАМЕРА ═══════════════
+        function toggleCamera() {
+            if (!connected) return alert('Не подключено');
+            
+            if (cameraActive) {
+                sendMsg({ type: 'camera_stop' });
+                cameraActive = false;
+            } else {
+                sendMsg({ type: 'camera_start' });
+                cameraActive = true;
+            }
+            updateButtons();
+        }
+
+        function handleCameraFrame(msg) {
+            if (!cameraActive) return;
+            
+            const binary = atob(msg.data);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            
+            const blob = new Blob([bytes], { type: 'image/jpeg' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            
+            img.onload = () => {
+                cameraCanvas.width = cameraCanvas.parentElement.clientWidth;
+                cameraCanvas.height = (cameraCanvas.width / img.width) * img.height;
+                cameraCtx.drawImage(img, 0, 0, cameraCanvas.width, cameraCanvas.height);
+                URL.revokeObjectURL(url);
+            };
+            
+            img.src = url;
+        }
+
+        // ═══════════════ CMD ═══════════════
+        function execCmd() {
+            if (!connected) return alert('Не подключено');
+            const input = document.getElementById('cmdInput');
+            const cmd = input.value.trim();
+            if (!cmd) return;
+            
+            appendCmdOutput(`$ ${cmd}`, 'cmd-line');
+            sendMsg({ type: 'exec_cmd', command: cmd });
+            input.value = '';
+        }
+
+        function appendCmdOutput(text, className = 'output') {
+            const div = document.createElement('div');
+            div.className = className;
+            div.textContent = text;
+            cmdOutput.appendChild(div);
+            cmdOutput.scrollTop = cmdOutput.scrollHeight;
+        }
+
+        function clearCmdOutput() {
+            cmdOutput.innerHTML = '';
+        }
+
+        // ═══════════════ PYTHON ═══════════════
+        function execPython() {
+            if (!connected) return alert('Не подключено');
+            const code = document.getElementById('pythonCode').value.trim();
+            if (!code) return;
+            
+            sendMsg({ type: 'exec_python', code: code });
+        }
+
+        function appendPythonOutput(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            pythonOutput.appendChild(div);
+            pythonOutput.scrollTop = pythonOutput.scrollHeight;
+        }
+
+        // ═══════════════ ФАЙЛЫ ═══════════════
+        function listFiles(path) {
+            if (!connected) return;
+            path = path || document.getElementById('filePath').value.trim() || 'C:\\';
+            filePath = path;
+            document.getElementById('filePath').value = path;
+            sendMsg({ type: 'file_list', path: path });
+        }
+
+        function showFileList(items, path) {
+            filePath = path;
+            document.getElementById('filePath').value = path;
+            fileList.innerHTML = '';
+            
+            if (!items) return;
+            
+            items.sort((a, b) => {
+                if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+                return a.name.localeCompare(b.name);
+            });
+            
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+                div.innerHTML = `
+                    <span class="icon">${item.is_dir ? '📁' : '📄'}</span>
+                    <span class="name">${item.name}</span>
+                    <span class="size">${item.is_dir ? '' : formatSize(item.size)}</span>
+                `;
+                
+                div.addEventListener('click', () => {
+                    const fullPath = path + (path.endsWith('\\') ? '' : '\\') + item.name;
+                    if (item.is_dir) {
+                        listFiles(fullPath);
+                    } else {
+                        sendMsg({ type: 'file_read', path: fullPath });
+                    }
+                });
+                
+                fileList.appendChild(div);
+            });
+        }
+
+        function goUp() {
+            const parts = filePath.split('\\').filter(p => p);
+            parts.pop();
+            const up = parts.join('\\') + (parts.length > 0 ? '\\' : '');
+            listFiles(up || 'C:\\');
+        }
+
+        function downloadFile() {
+            alert('Функция в разработке');
+        }
+
+        function uploadFile() {
+            alert('Функция в разработке');
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+            return (bytes / 1073741824).toFixed(1) + ' GB';
+        }
+
+        // ═══════════════ УТИЛИТЫ ═══════════════
+        function updateButtons() {
+            document.getElementById('btnScreenStream').textContent = screenActive ? '■ Стоп' : '▶ Трансляция';
+            document.getElementById('btnScreenStream').classList.toggle('active', screenActive);
+            document.getElementById('btnCameraStream').textContent = cameraActive ? '■ Выключить' : '▶ Включить';
+            document.getElementById('btnCameraStream').classList.toggle('active', cameraActive);
+        }
+    </script>
+</body>
+</html>
